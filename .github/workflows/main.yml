@@ -8,17 +8,26 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: HOST
 
     steps:
-      - name: Deploy en servidor local
+      - name: Install Tailscale
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+
+      - name: Connect to Tailscale
+        run: |
+          sudo tailscale up --authkey ${{ secrets.TS_AUTHKEY }}
+
+      - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USER }}
-          key: ${{ secrets.SSH_KEY }}
-          port: ${{ secrets.PORT }}
+          key: ${{ secrets.PRIVATE_KEY }}
+          port: 22
           script: |
-            cd ./app_node.js
+            cd /home/mikaela/app-nodejs
             git pull origin main
             docker compose down
             docker compose up -d --build
